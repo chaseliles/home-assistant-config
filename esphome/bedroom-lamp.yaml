@@ -1,0 +1,65 @@
+esphome:
+  name: "bedroom-lamp"
+
+esp8266:
+  board: esp01_1m
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: none
+  ap:
+    ssid: "Bedroom Lamp"
+    password: !secret fallback_ap_password
+
+captive_portal:
+# Enable logging
+logger:
+
+# Enable Home Assistant API
+api:
+
+ota:
+  - platform: esphome
+my9231:
+ data_pin: GPIO13  
+ clock_pin: GPIO15  
+ num_channels: 6
+ num_chips: 2 
+ 
+output:
+  - platform: my9231
+    id: output_blue
+    channel: 3
+  - platform: my9231
+    id: output_red
+    channel: 5
+  - platform: my9231
+    id: output_green
+    channel: 4
+  - platform: my9231
+    id: output_cw1
+    channel: 1
+  - platform: my9231
+    id: output_cw2
+    channel: 2
+  - platform: template
+    id: cw
+    type: float
+    write_action:
+      - output.set_level:
+          id: output_cw1
+          level: !lambda return state;
+      - output.set_level:
+          id: output_cw2
+          level: !lambda return state;
+
+light:
+  - platform: rgbw
+    name: "Bedroom Lamp"
+    #gamma_correct: 1
+    #default_transition_length: 1s
+    red: output_red
+    green: output_green
+    blue: output_blue
+    white: cw
+    restore_mode: always_off

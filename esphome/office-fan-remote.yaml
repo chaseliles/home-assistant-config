@@ -1,0 +1,159 @@
+esphome:
+  name: "office-fan-remote"
+
+esp8266:
+  board: d1_mini
+
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+  # Enable fallback hotspot (captive portal) in case wifi connection fails
+  ap:
+    ssid: "Office Fan Fallback Hotspot"
+    password: !secret fallback_ap_password
+
+captive_portal:
+
+# Enable logging
+logger:
+
+# Enable Home Assistant API
+api:
+
+ota:
+  - platform: esphome
+
+text_sensor:
+- name: office_fan_state
+  id: fan_state
+  platform: template
+- name: office_desk_doors
+  id: door_text
+  platform: template
+  lambda: |-
+    if (id(right).state == true && id(left).state == true) {
+      return {"Both Open"};
+    } else if (id(right).state == true && id(left).state == false) {
+      return {"Right Open"};
+    } else if (id(right).state == false && id(left).state == true) {
+      return {"Left Open"};
+    } else  {
+      return {"Both Closed"};
+    }    
+
+binary_sensor:
+  - platform: gpio
+    id: right
+    pin:
+      number: RX
+      mode: INPUT_PULLUP
+      inverted: true
+    #name: office_desk_right_door
+    on_press:
+      then:
+      - component.update: door_text
+    on_release:
+      then:
+      - component.update: door_text
+
+  - platform: gpio
+    id: left
+    pin:
+      number: TX
+      mode: INPUT_PULLUP
+      inverted: true
+    #name: office_desk_left_door
+    on_press:
+      then:
+      - component.update: door_text
+    on_release:
+      then:
+      - component.update: door_text
+    
+switch:
+  - platform: gpio
+    id: fan_off
+    inverted: true
+    pin: D7
+    
+  - platform: template
+    name: office_fan_off
+    id: office_fan_off
+    turn_on_action:
+    - lambda: id(fan_state).publish_state("Off");
+    - switch.turn_on: fan_off
+    - delay: 250ms
+    - switch.turn_off: fan_off
+    
+  - platform: gpio
+    id: fan_low
+    inverted: true
+    pin: D2
+  - platform: template
+    name: office_fan_low
+    id: low
+    turn_on_action:
+    - lambda: id(fan_state).publish_state("Low");
+    - switch.turn_on: fan_low
+    - delay: 250ms
+    - switch.turn_off: fan_low
+    
+    
+  - platform: gpio
+    id: fan_med
+    inverted: true
+    pin: D4
+  - platform: template
+    name: office_fan_med
+    id: med
+    turn_on_action:
+    - lambda: id(fan_state).publish_state("Medium");
+    - switch.turn_on: fan_med
+    - delay: 250ms
+    - switch.turn_off: fan_med
+    
+  - platform: gpio
+    id: fan_hi
+    inverted: true
+    pin: D0
+  - platform: template
+    name: office_fan_hi
+    turn_on_action:
+    - lambda: id(fan_state).publish_state("Hi");
+    - switch.turn_on: fan_hi
+    - delay: 250ms
+    - switch.turn_off: fan_hi
+    
+  - platform: gpio
+    id: fan_light
+    inverted: true
+    pin: D5
+  - platform: template
+    name: office_fan_light
+    turn_on_action:
+    - switch.turn_on: fan_light
+    - delay: 250ms
+    - switch.turn_off: fan_light
+    
+    
+  - platform: template
+    name: office_fan_light_hold
+    turn_on_action:
+    - switch.turn_on: fan_light
+    turn_off_action:
+    - switch.turn_off: fan_light
+    
+  - platform: template
+    name: office_fan
+    lambda: |-
+      if (id(fan_state).state == "Off") {
+        return false;
+      } else {
+        return true;
+      }
+    turn_on_action:
+      - switch.turn_on: med
+    turn_off_action:
+      - switch.turn_on: office_fan_off

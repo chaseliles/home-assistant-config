@@ -1,0 +1,316 @@
+esphome:
+  name: office-desk-lights
+
+esp8266:
+  board: esp01_1m
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  min_auth_mode: WPA2
+  ap:
+    ssid: 'Office Desk Lights'
+    password: !secret fallback_ap_password
+
+captive_portal:
+logger:
+api:
+  services:
+    - service: play_animation
+      variables:
+        anim: string
+      then:
+        - lambda: |-
+            std::vector<esphome::output::FloatOutput*> leds = {id(led5), id(led4), id(led3), id(led2)};
+            auto set_all = [&](float l) {
+              for (auto *led : leds) led->set_level(l);
+              id(red_led)->set_level(l > 0.1 ? 1.0f : 0.08f);
+            };
+            auto set_led = [&](int idx, float l) {
+              leds[idx]->set_level(l);
+            };
+            if (anim == "up") {
+              set_all(0);
+              for (auto *led : leds) {
+                led->set_level(1); delay(70); led->set_level(0);
+              }
+            } else if (anim == "down") {
+              set_all(0);
+              for (int j = leds.size() - 1; j >= 0; j--) {
+                leds[j]->set_level(1); delay(70); leds[j]->set_level(0);
+              }
+            } else if (anim == "main" || anim == "" || anim == "notify") {
+              for (float i = 0; i <= 1; i += 0.05) { set_all(i); delay(3); }
+              for (float i = 1; i >= 0; i -= 0.04) { set_all(i); delay(2); }
+            } else if (anim == "double") {
+              set_all(1); delay(80); set_all(0); delay(80);
+              set_all(1); delay(80); set_all(0);
+            } else if (anim == "pulse") {
+              for (int i = 0; i < 3; i++) { set_all(1); delay(100); set_all(0); delay(100); }
+            } else if (anim == "success") {
+              set_all(0);
+              set_led(0, 1); delay(150); set_led(0, 0);
+              set_led(1, 1); delay(150); set_led(1, 0);
+              set_led(2, 1); delay(150); set_led(2, 0);
+              set_led(3, 1); delay(300); set_led(3, 0);
+              for (float i = 0; i <= 1; i += 0.05) { set_all(i); delay(2); }
+              for (float i = 1; i >= 0; i -= 0.04) { set_all(i); delay(2); }
+            } else if (anim == "error") {
+              for (int i = 0; i < 6; i++) { set_all(1); delay(100); set_all(0); delay(100); }
+            } else if (anim == "rainbow") {
+              for (int c = 0; c < 3; c++) {
+                for (float i = 0; i <= 1; i += 0.1) { set_led(0, i); set_led(1, 1-i); set_led(2, i); set_led(3, 1-i); delay(50); }
+                for (float i = 0; i <= 1; i += 0.1) { set_led(0, 1-i); set_led(1, i); set_led(2, 1-i); set_led(3, i); delay(50); }
+              }
+              set_all(0);
+            } else if (anim == "bounce") {
+              set_all(0);
+              for (int b = 0; b < 4; b++) {
+                for (int j = 0; j < 4; j++) { set_led(j, 1); delay(100); set_led(j, 0); }
+                for (int j = 3; j >= 0; j--) { set_led(j, 1); delay(100); set_led(j, 0); }
+              }
+            } else if (anim == "fire") {
+              for (int f = 0; f < 20; f++) {
+                for (int j = 0; j < 4; j++) set_led(j, (rand() % 10) / 10.0f + 0.3f);
+                id(red_led)->set_level((rand() % 10) / 10.0f + 0.3f);
+                delay(100);
+              }
+              set_all(0);
+            } else if (anim == "chase") {
+              set_all(0);
+              for (int c = 0; c < 5; c++) {
+                for (int j = 0; j < 4; j++) {
+                  set_led(j, 1); if (j > 0) set_led(j-1, 0.5); if (j > 1) set_led(j-2, 0);
+                  delay(80);
+                }
+                for (int j = 3; j >= 0; j--) {
+                  set_led(j, 1); if (j < 3) set_led(j+1, 0.5); if (j < 2) set_led(j+2, 0);
+                  delay(80);
+                }
+              }
+            } else if (anim == "fade_in_out") {
+              for (int f = 0; f < 3; f++) {
+                for (float i = 0; i <= 1; i += 0.05) { set_all(i); delay(30); }
+                for (float i = 1; i >= 0; i -= 0.05) { set_all(i); delay(30); }
+              }
+            } else if (anim == "spin") {
+              for (int s = 0; s < 5; s++) {
+                set_led(0, 1); set_led(3, 0.5); delay(100);
+                set_led(1, 1); set_led(0, 0.5); delay(100);
+                set_led(2, 1); set_led(1, 0.5); delay(100);
+                set_led(3, 1); set_led(2, 0.5); delay(100);
+              }
+              set_all(0);
+            } else if (anim == "wave") {
+              for (int w = 0; w < 5; w++) {
+                for (float i = 0; i <= 1; i += 0.1) {
+                  set_led(0, i); set_led(1, i*0.8); set_led(2, i*0.6); set_led(3, i*0.4); delay(50);
+                }
+                for (float i = 1; i >= 0; i -= 0.1) {
+                  set_led(0, i); set_led(1, i*0.8); set_led(2, i*0.6); set_led(3, i*0.4); delay(50);
+                }
+              }
+            } else if (anim == "sparkle") {
+              set_all(0);
+              for (int s = 0; s < 20; s++) {
+                int idx = rand() % 4;
+                set_led(idx, 1); delay(50); set_led(idx, 0); delay(50);
+              }
+            } else {
+              for (float i = 0; i <= 1; i += 0.05) { set_all(i); delay(3); }
+              for (float i = 1; i >= 0; i -= 0.04) { set_all(i); delay(2); }
+            }
+
+ota:
+  - platform: esphome
+
+# Outputs
+output:
+  - platform: esp8266_pwm
+    pin: GPIO4
+    inverted: true
+    frequency: 200Hz
+    id: red_led
+  - platform: esp8266_pwm
+    pin: GPIO3
+    inverted: true
+    id: led5
+  - platform: esp8266_pwm
+    pin: GPIO5
+    inverted: true
+    id: led4
+  - platform: esp8266_pwm
+    pin: GPIO12
+    inverted: true
+    id: led3
+  - platform: esp8266_pwm
+    pin: GPIO14
+    inverted: true
+    id: led2
+
+# Text sensors
+text_sensor:
+  - platform: template
+    name: Office Desk Switch Event
+    id: switch_event
+    update_interval: never
+
+# Animation service from HA
+
+# Red LED glow
+interval:
+  - interval: 100ms
+    then:
+      - output.set_level:
+          id: red_led
+          level: 8%
+
+# Hold scripts
+script:
+  - id: up_hold_script
+    then:
+      - while:
+          condition:
+            binary_sensor.is_on: up_btn
+          then:
+            - text_sensor.template.publish:
+                id: switch_event
+                state: up_hold
+            - lambda: |-
+                auto set_all = [&](float l) {
+                  id(led5)->set_level(l); id(led4)->set_level(l); id(led3)->set_level(l); id(led2)->set_level(l); id(red_led)->set_level(l > 0.1 ? 1.0f : 0.08f);
+                };
+                for (int i = 0; i < 3; i++) { set_all(1); delay(100); set_all(0); delay(100); }
+            - delay: 350ms
+
+  - id: down_hold_script
+    then:
+      - while:
+          condition:
+            binary_sensor.is_on: down_btn
+          then:
+            - text_sensor.template.publish:
+                id: switch_event
+                state: down_hold
+            - lambda: |-
+                auto set_all = [&](float l) {
+                  id(led5)->set_level(l); id(led4)->set_level(l); id(led3)->set_level(l); id(led2)->set_level(l); id(red_led)->set_level(l > 0.1 ? 1.0f : 0.08f);
+                };
+                for (int i = 0; i < 3; i++) { set_all(1); delay(100); set_all(0); delay(100); }
+            - delay: 350ms
+
+  - id: main_hold_script
+    then:
+      - while:
+          condition:
+            binary_sensor.is_on: main_btn
+          then:
+            - text_sensor.template.publish:
+                id: switch_event
+                state: main_hold
+            - lambda: |-
+                auto set_all = [&](float l) {
+                  id(led5)->set_level(l); id(led4)->set_level(l); id(led3)->set_level(l); id(led2)->set_level(l); id(red_led)->set_level(l > 0.1 ? 1.0f : 0.08f);
+                };
+                for (int i = 0; i < 3; i++) { set_all(1); delay(100); set_all(0); delay(100); }
+            - delay: 350ms
+
+# Buttons
+binary_sensor:
+  - platform: gpio
+    pin:
+      number: GPIO0
+      inverted: true
+      mode: INPUT_PULLUP
+    id: up_btn
+    on_multi_click:
+      - timing: [ON for at most 0.25s, OFF for at most 0.25s, ON for at most 0.25s, OFF for at least 0.25s]
+        then:
+          - text_sensor.template.publish:
+              id: switch_event
+              state: up_double
+          - lambda: |-
+              auto set_all = [&](float l) {
+                id(led5)->set_level(l); id(led4)->set_level(l); id(led3)->set_level(l); id(led2)->set_level(l); id(red_led)->set_level(l > 0.1 ? 1.0f : 0.08f);
+              };
+              set_all(1); delay(80); set_all(0); delay(80);
+              set_all(1); delay(80); set_all(0);
+      - timing: [ON for at most 0.5s, OFF for at least 0.25s]
+        then:
+          - text_sensor.template.publish:
+              id: switch_event
+              state: up
+          - lambda: |-
+              id(led5)->set_level(1); delay(70); id(led5)->set_level(0);
+              id(led4)->set_level(1); delay(70); id(led4)->set_level(0);
+              id(led3)->set_level(1); delay(70); id(led3)->set_level(0);
+              id(led2)->set_level(1); delay(70); id(led2)->set_level(0);
+              id(red_led)->set_level(0.08);
+      - timing: [ON for at least 0.5s]
+        then:
+          - script.execute: up_hold_script
+
+  - platform: gpio
+    pin:
+      number: GPIO1
+      inverted: true
+      mode: INPUT_PULLUP
+    id: down_btn
+    on_multi_click:
+      - timing: [ON for at most 0.25s, OFF for at most 0.25s, ON for at most 0.25s, OFF for at least 0.25s]
+        then:
+          - text_sensor.template.publish:
+              id: switch_event
+              state: down_double
+          - lambda: |-
+              auto set_all = [&](float l) {
+                id(led5)->set_level(l); id(led4)->set_level(l); id(led3)->set_level(l); id(led2)->set_level(l); id(red_led)->set_level(l > 0.1 ? 1.0f : 0.08f);
+              };
+              set_all(1); delay(80); set_all(0); delay(80);
+              set_all(1); delay(80); set_all(0);
+      - timing: [ON for at most 0.5s, OFF for at least 0.25s]
+        then:
+          - text_sensor.template.publish:
+              id: switch_event
+              state: down
+          - lambda: |-
+              id(led2)->set_level(1); delay(70); id(led2)->set_level(0);
+              id(led3)->set_level(1); delay(70); id(led3)->set_level(0);
+              id(led4)->set_level(1); delay(70); id(led4)->set_level(0);
+              id(led5)->set_level(1); delay(70); id(led5)->set_level(0);
+              id(red_led)->set_level(0.08);
+      - timing: [ON for at least 0.5s]
+        then:
+          - script.execute: down_hold_script
+
+  - platform: gpio
+    pin:
+      number: GPIO15
+      mode: INPUT_PULLUP
+    id: main_btn
+    on_multi_click:
+      - timing: [ON for at most 0.25s, OFF for at most 0.25s, ON for at most 0.25s, OFF for at least 0.25s]
+        then:
+          - text_sensor.template.publish:
+              id: switch_event
+              state: main_double
+          - lambda: |-
+              auto set_all = [&](float l) {
+                id(led5)->set_level(l); id(led4)->set_level(l); id(led3)->set_level(l); id(led2)->set_level(l); id(red_led)->set_level(l > 0.1 ? 1.0f : 0.08f);
+              };
+              set_all(1); delay(80); set_all(0); delay(80);
+              set_all(1); delay(80); set_all(0);
+      - timing: [ON for at most 0.5s, OFF for at least 0.25s]
+        then:
+          - text_sensor.template.publish:
+              id: switch_event
+              state: main
+          - lambda: |-
+              auto set_all = [&](float l) {
+                id(led5)->set_level(l); id(led4)->set_level(l); id(led3)->set_level(l); id(led2)->set_level(l); id(red_led)->set_level(l > 0.1 ? 1.0f : 0.08f);
+              };
+              for (float i = 0; i <= 1; i += 0.05) { set_all(i); delay(3); }
+              for (float i = 1; i >= 0; i -= 0.04) { set_all(i); delay(2.4); }
+      - timing: [ON for at least 0.5s]
+        then:
+          - script.execute: main_hold_script
